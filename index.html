@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>try{const t=localStorage.getItem("tango-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>時事單字卡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm study tool, newspaper clipping
+   IDEA: a card cut from the morning paper, stamped with a red seal
+   PICTURE: the card itself, large, flips in place
+   COLOUR and TYPE: newsprint white, ink, seal red; Noto Serif JP + Noto Sans TC
+   LAYOUT: modest header, filters row, big card, controls under it */
+:root{color-scheme:light dark;--bg:light-dark(#f3f0e8,#14130f);--card:light-dark(#fffdf7,#201e18);--ink:light-dark(#1b1a17,#efeadf);--mut:light-dark(#6b665c,#a9a193);--line:light-dark(#d9d3c5,#3a362d);--red:light-dark(#b3261e,#ff7a6e);--soft:light-dark(#f7e3df,#3a1f1c);--ok:light-dark(#2f6b3a,#8fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:720px;margin:0 auto;padding:24px max(4vw,16px) 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font:700 30px/1.1 "Noto Serif JP",serif;margin:0}
+.tbtns{display:flex;gap:8px}
+.theme{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:0 12px}
+.sub{color:var(--mut);font-size:14px;margin:4px 0 18px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+button,select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,.card:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.count{margin-left:auto;color:var(--mut);font-size:14px;white-space:nowrap}
+.stage{perspective:1600px}
+.card{position:relative;width:100%;min-height:380px;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.7,.2,1);cursor:pointer;border-radius:18px}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(22px,5vw,40px);display:flex;flex-direction:column;box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgba(0,0,0,.35)}
+.back{transform:rotateY(180deg)}
+.meta{display:flex;justify-content:space-between;gap:10px;color:var(--mut);font-size:13px}
+.seal{border:2px solid var(--red);color:var(--red);border-radius:6px;padding:0 6px;font-weight:700;transform:rotate(-4deg)}
+.word{font:700 clamp(40px,10vw,64px)/1.1 "Noto Serif JP",serif;margin:auto 0 6px;text-align:center;letter-spacing:.04em}
+.yomi{text-align:center;color:var(--mut);font-size:18px;margin-bottom:auto}
+.zh{font:700 clamp(30px,7vw,44px)/1.2 "Noto Sans TC",sans-serif;text-align:center;margin:auto 0}
+.ex{border-top:1px dashed var(--line);padding-top:14px;margin-top:18px;font:500 18px/1.7 "Noto Serif JP",serif}
+.exzh{color:var(--mut);font-size:15px;margin-top:4px}
+.rd{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:12px;font:400 14px/1.4 "Noto Sans TC",sans-serif}
+.rd span{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 6px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.rd b{font:700 18px/1.3 "Noto Serif JP",serif;color:var(--ink)}
+.rd small{font-size:13px;color:var(--red)}
+.rd i{font-style:normal;font-size:13px;color:var(--mut);margin-top:2px}
+.rdbtn{min-height:36px;font-size:14px;margin-top:10px;padding:0 12px;color:var(--red);border-color:var(--red);background:transparent}
+.acc{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;border:1.5px solid var(--ink);border-radius:6px;padding:0 6px;font:700 15px/1.6 "Noto Sans TC",sans-serif;color:var(--ink)}
+.acc small{font-weight:400;font-size:12px;color:var(--mut)}
+.spk{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:36px;min-height:36px;padding:0;border-radius:50%;color:var(--red);border-color:var(--line);background:transparent}
+.spk.on{background:var(--red);color:var(--card);border-color:var(--red)}
+.src{margin-top:12px;font-size:14px}
+.src a{color:var(--red);overflow-wrap:anywhere}
+.hint{text-align:center;color:var(--mut);font-size:13px;margin-top:10px}
+.ctl{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-top:14px}
+.ctl .again{border-color:var(--red);color:var(--red)}
+.ctl .got{border-color:var(--ok);color:var(--ok)}
+.known{position:absolute;top:14px;right:50%;transform:translateX(50%);font-size:12px;color:var(--ok)}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:18px;padding:40px 24px;text-align:center;color:var(--mut)}
+.note{color:var(--mut);font-size:13px;margin-top:18px}
+@media(max-width:600px){
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  .wrap{height:100dvh;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
+  h1{font-size:22px}.sub,.note,.hint{display:none}
+  .top{margin-bottom:8px}
+  .bar{flex-wrap:nowrap;overflow-x:auto;margin-bottom:10px;padding-bottom:2px;scrollbar-width:none}
+  .bar>*{flex:none}.bar::-webkit-scrollbar{display:none}
+  .count{margin-left:0;font-size:13px}
+  #area{flex:1;min-height:0;display:flex;flex-direction:column}
+  #area>.stage{flex:1;min-height:0}
+  .card{height:100%;min-height:0!important}
+  .face{overflow-y:auto;overscroll-behavior:contain;padding:20px}
+  .ctl{grid-template-columns:52px 1fr 1fr 52px;margin-top:10px}
+  .ctl .lbl{display:none}
+}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>時事單字卡</h1>
+    <div class="tbtns">
+      <button class="theme" id="fs" type="button" hidden>⛶ 全螢幕</button>
+      <button class="theme" id="theme" type="button"></button>
+    </div>
+  </div>
+  <p class="sub">每天從日本新聞挑 10 個 N2 以上的單字。點卡片翻面。</p>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="出題方向">
+      <button id="mJ" aria-pressed="true">日 → 中</button>
+      <button id="mZ" aria-pressed="false">中 → 日</button>
+    </div>
+    <select id="day" aria-label="日期"></select>
+    <select id="filt" aria-label="篩選">
+      <option value="all">全部</option>
+      <option value="todo">還沒記住</option>
+      <option value="known">已記住</option>
+    </select>
+    <button id="shuf">洗牌</button>
+    <select id="voice" aria-label="語音" hidden></select>
+    <span class="count" id="count">讀取中…</span>
+  </div>
+
+  <div id="area"><div class="empty" id="msg">正在讀取單字…</div></div>
+
+  <div class="ctl" id="ctl" hidden>
+    <button id="prev" aria-label="上一張">←<span class="lbl"> 上一張</span></button>
+    <button id="again" class="again">再複習</button>
+    <button id="got" class="got">記住了</button>
+    <button id="next" aria-label="下一張"><span class="lbl">下一張 </span>→</button>
+  </div>
+  <p class="note">單字每天早上自動更新。「記住了」的紀錄存在這台裝置上。語音使用裝置內建的日文語音，每次念法相同，可在上方選聲音。鍵盤：空白鍵翻面、← → 換卡。</p>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let words=[],known={},mode='jz',deck=[],i=0,flipped=false;
+
+const ICON='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+let playing=null,jaVoices=[],voiceName='';
+const webTTS='speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
+let canSpeak=webTTS;
+try{voiceName=localStorage.getItem('tango-voice')||''}catch(e){}
+function loadVoices(){
+  if(!webTTS)return;
+  jaVoices=speechSynthesis.getVoices().filter(v=>/^ja/i.test(v.lang));
+  const sel=document.querySelector('#voice');if(!sel)return;
+  if(!jaVoices.length){sel.hidden=true;return}
+  sel.hidden=false;
+  sel.innerHTML=jaVoices.map(v=>`<option value="${esc(v.name)}">${esc(v.name)}</option>`).join('');
+  if(!jaVoices.some(v=>v.name===voiceName))voiceName=(jaVoices.find(v=>v.localService)||jaVoices[0]).name;
+  sel.value=voiceName;
+}
+function setPlaying(btn){document.querySelectorAll('.spk.on').forEach(b=>b.classList.remove('on'));playing=btn;if(btn)btn.classList.add('on')}
+function stopAll(){try{webTTS&&speechSynthesis.cancel()}catch(e){}setPlaying(null)}
+function say(text,btn){
+  if(!text||!webTTS)return;
+  if(playing===btn){stopAll();return}
+  stopAll();setPlaying(btn);
+  const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=0.9;u.pitch=1;
+  const v=jaVoices.find(v=>v.name===voiceName)||jaVoices[0];if(v)u.voice=v;
+  u.onend=u.onerror=()=>{if(playing===btn)setPlaying(null)};
+  speechSynthesis.speak(u);
+}
+function morae(r){return [...String(r||'')].filter(c=>!/[ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ]/.test(c)).length}
+function accBadge(w){
+  const a=String(w.accent??'').split(/[,、/]/)[0].trim();if(!/^\d+$/.test(a))return'';
+  const n=+a,m=morae(w.reading);
+  const t=n===0?'平板':n===1?'頭高':n===m?'尾高':'中高';
+  return `<span class="acc" title="重音">${esc(w.accent)}<small>${t}</small></span>`;
+}
+function fmtDay(d){return d?d.slice(0,4)+'/'+d.slice(4,6)+'/'+d.slice(6,8):''}
+function buildDays(){
+  const days=[...new Set(words.map(w=>w.date))].sort().reverse();
+  const cur=$('#day').value;
+  $('#day').innerHTML='<option value="all">所有日期</option>'+days.map(d=>`<option value="${esc(d)}">${esc(fmtDay(d))}</option>`).join('');
+  $('#day').value=days.includes(cur)||cur==='all'?cur:(days[0]||'all');
+}
+function rebuild(keep){
+  const d=$('#day').value,f=$('#filt').value;
+  const curId=deck[i]?.id;
+  deck=words.filter(w=>(d==='all'||w.date===d)&&(f==='all'||(f==='known'?known[w.id]:!known[w.id])));
+  i=keep?Math.max(0,deck.findIndex(w=>w.id===curId)):0;if(i<0)i=0;
+  flipped=false;render();
+}
+function card(w){
+  const src=/^https:\/\//.test(w.src||'')?`<div class="src">原文：<a href="${esc(w.src)}" target="_blank" rel="noopener">${esc(w.srcTitle||w.src)}</a></div>`:'';
+  const spk=(k,label)=>canSpeak?`<button class="spk" type="button" data-say="${k}" aria-label="${label}">${ICON}</button>`:'';
+  const jp=`<div class="word">${esc(w.jp)}</div><div class="yomi">${esc(w.reading)} ${accBadge(w)} ${spk('w','念單字')}</div>`;
+  const rl=Array.isArray(w.exWords)&&w.exWords.length?`<div class="rd">${w.exWords.map(x=>`<span><b>${esc(x.w)}</b><small>${esc(x.r)}</small>${x.z?`<i>${esc(x.z)}</i>`:''}</span>`).join('')}</div>`:'';
+  const rdBtn=rl?`<button class="rdbtn" type="button">看讀音</button><div class="rdbox" hidden>${rl}</div>`:'';
+  const ex=`<div class="ex">${esc(w.ex)} ${spk('e','念例句')}${rdBtn}</div>`;
+  const zh=`<div class="zh">${esc(w.zh)}</div>`;
+  const meta=`<div class="meta"><span>${esc(fmtDay(w.date))}・${esc(w.level||'')}</span><span class="seal">${mode==='jz'?'日':'中'}</span></div>`;
+  const metaB=`<div class="meta"><span>${esc(w.pos||'')}</span><span class="seal">答</span></div>`;
+  const front=mode==='jz'?meta+jp+ex:meta+zh;
+  const exB=`<div class="ex">${esc(w.ex)} ${spk('e','念例句')}<div class="exzh">${esc(w.exZh)}</div>${rl}</div>`;
+  const back=(mode==='jz'?metaB+zh:metaB+jp)+exB+src;
+  return `<div class="stage"><div class="card${flipped?' flip':''}" id="card" tabindex="0" role="button" aria-label="翻面">
+    <div class="face front">${known[w.id]?'<span class="known">✓ 已記住</span>':''}${front}</div>
+    <div class="face back">${back}</div></div></div><p class="hint">點卡片翻面</p>`;
+}
+function render(){
+  $('#count').textContent=deck.length?`${i+1} / ${deck.length}　已記住 ${words.filter(w=>known[w.id]).length} / ${words.length}`:`共 ${words.length} 個單字`;
+  if(!deck.length){$('#area').innerHTML=`<div class="empty">${words.length?'這個篩選沒有單字。':'還沒有單字，每天早上會自動加入 10 個。'}</div>`;$('#ctl').hidden=true;return}
+  $('#area').innerHTML=card(deck[i]);$('#ctl').hidden=false;
+  const c=$('#card');
+  c.onclick=e=>{if(e.target.closest('a'))return;
+    const s=e.target.closest('.spk');
+    if(s){const w=deck[i];say(s.dataset.say==='w'?(w.reading||w.jp):w.ex,s);return}
+    const b=e.target.closest('.rdbtn');
+    if(b){const box=b.nextElementSibling;box.hidden=!box.hidden;b.textContent=box.hidden?'看讀音':'收起讀音';fitHeight();return}
+    flip()};
+  c.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();flip()}};
+  fitHeight();
+}
+const mobile=matchMedia('(max-width:600px)');
+function fitHeight(){
+  const c=$('#card');if(!c)return;
+  if(mobile.matches){c.style.minHeight='';return}
+  const h=Math.max(...[...c.querySelectorAll('.face')].map(f=>{f.style.position='relative';const v=f.scrollHeight;f.style.position='';return v}),380);
+  c.style.minHeight=h+'px';
+}
+function flip(){flipped=!flipped;$('#card')?.classList.toggle('flip',flipped)}
+function go(n){if(!deck.length)return;stopAll();i=(i+n+deck.length)%deck.length;flipped=false;render()}
+async function mark(v){
+  const w=deck[i];if(!w)return;
+  if(v)known[w.id]=true;else delete known[w.id];
+  const f=$('#filt').value;
+  if(f!=='all'){const id=w.id;deck=deck.filter(x=>x.id!==id);if(i>=deck.length)i=0;flipped=false;render()}else go(1);
+  save();
+}
+function save(){try{localStorage.setItem('tango-known',JSON.stringify(known))}catch(e){}}
+function setMode(m){mode=m;$('#mJ').setAttribute('aria-pressed',m==='jz');$('#mZ').setAttribute('aria-pressed',m==='zj');flipped=false;render()}
+
+if(webTTS){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){}}
+$('#voice').onchange=e=>{voiceName=e.target.value;try{localStorage.setItem('tango-voice',voiceName)}catch(_){}};
+{
+  const fsBtn=$('#fs'),de=document.documentElement;
+  const req=de.requestFullscreen||de.webkitRequestFullscreen;
+  const cur=()=>document.fullscreenElement||document.webkitFullscreenElement;
+  const label=()=>{fsBtn.textContent=cur()?'✕ 離開全螢幕':'⛶ 全螢幕'};
+  if(req&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true)){
+    fsBtn.hidden=false;label();
+    fsBtn.onclick=()=>{try{
+      if(cur()){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}
+      else{const r=req.call(de);if(r&&r.catch)r.catch(()=>{fsBtn.hidden=true})}
+    }catch(e){fsBtn.hidden=true}};
+    document.addEventListener('fullscreenchange',label);document.addEventListener('webkitfullscreenchange',label);
+  }
+}
+const sysDark=matchMedia('(prefers-color-scheme: dark)');
+function isDark(){const t=document.documentElement.dataset.theme;return t?t==='dark':sysDark.matches}
+function themeLabel(){$('#theme').textContent=isDark()?'☀ 日間':'☾ 夜間';$('#theme').setAttribute('aria-label',isDark()?'切換到日間模式':'切換到夜間模式')}
+$('#theme').onclick=()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('tango-theme',t)}catch(e){}themeLabel()};
+sysDark.addEventListener?.('change',themeLabel);themeLabel();
+$('#mJ').onclick=()=>setMode('jz');$('#mZ').onclick=()=>setMode('zj');
+$('#day').onchange=()=>rebuild();$('#filt').onchange=()=>rebuild();
+$('#shuf').onclick=()=>{for(let k=deck.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[deck[k],deck[j]]=[deck[j],deck[k]]}i=0;flipped=false;render()};
+$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
+$('#got').onclick=()=>mark(true);$('#again').onclick=()=>mark(false);
+document.addEventListener('keydown',e=>{if(e.target.closest('select'))return;if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1);else if(e.key===' '&&!e.target.closest('button')){e.preventDefault();flip()}});
+let sx=null;document.addEventListener('touchstart',e=>{if(e.target.closest('#card'))sx=e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>60)go(dx<0?1:-1)},{passive:true});
+new ResizeObserver(()=>fitHeight()).observe(document.body);
+
+(async()=>{
+  try{known=JSON.parse(localStorage.getItem('tango-known')||'{}')||{}}catch(e){known={}}
+  try{
+    const r=await fetch('data/words.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw 0;
+    const d=await r.json();
+    words=(Array.isArray(d)?d:[]).filter(w=>w&&w.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(a.id).localeCompare(String(b.id)));
+    buildDays();rebuild();
+  }catch(e){$('#area').innerHTML='<div class="empty">讀取失敗，請重新整理。</div>';$('#count').textContent=''}
+})();
+}
+</script>
+</body>
+</html>
