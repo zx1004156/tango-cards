@@ -43,6 +43,7 @@ button:focus-visible,select:focus-visible,.card:focus-visible,a:focus-visible{ou
 .seal{border:2px solid var(--red);color:var(--red);border-radius:6px;padding:0 6px;font-weight:700;transform:rotate(-4deg)}
 .word{font:700 clamp(40px,10vw,64px)/1.1 "Noto Serif JP",serif;margin:auto 0 6px;text-align:center;letter-spacing:.04em}
 .yomi{text-align:center;color:var(--mut);font-size:18px;margin-bottom:auto}
+.sent{font:500 clamp(22px,5.5vw,30px)/1.7 "Noto Serif JP",serif;margin:auto 0;text-align:center}
 .zh{font:700 clamp(30px,7vw,44px)/1.2 "Noto Sans TC",sans-serif;text-align:center;margin:auto 0}
 .ex{border-top:1px dashed var(--line);padding-top:14px;margin-top:18px;font:500 18px/1.7 "Noto Serif JP",serif}
 .exzh{color:var(--mut);font-size:15px;margin-top:4px}
@@ -86,7 +87,7 @@ button:focus-visible,select:focus-visible,.card:focus-visible,a:focus-visible{ou
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>時事單字卡</h1>
+    <h1>單字卡</h1>
     <div class="tbtns">
       <button class="theme" id="fs" type="button" hidden>⛶ 全螢幕</button>
       <button class="theme" id="theme" type="button"></button>
@@ -95,6 +96,10 @@ button:focus-visible,select:focus-visible,.card:focus-visible,a:focus-visible{ou
   <p class="sub">每天從日本新聞挑 10 個 N2 以上的單字。點卡片翻面。</p>
 
   <div class="bar">
+    <div class="seg" role="group" aria-label="卡片來源">
+      <button id="sN" aria-pressed="true">時事</button>
+      <button id="sM" aria-pressed="false">我的</button>
+    </div>
     <div class="seg" role="group" aria-label="出題方向">
       <button id="mJ" aria-pressed="true">日 → 中</button>
       <button id="mZ" aria-pressed="false">中 → 日</button>
@@ -124,7 +129,7 @@ button:focus-visible,select:focus-visible,.card:focus-visible,a:focus-visible{ou
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let words=[],srs={},mode='jz',deck=[],i=0,flipped=false;
+let all={news:[],mine:[]},source='news',words=[],srs={},mode='jz',deck=[],i=0,flipped=false;
 
 const ICON='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 let playing=null,jaVoices=[],voiceName='';
@@ -174,7 +179,20 @@ function rebuild(keep){
   i=keep?Math.max(0,deck.findIndex(w=>w.id===curId)):0;if(i<0)i=0;
   flipped=false;render();
 }
-function card(w){
+function cardMine(w){
+  const spk=canSpeak?`<button class="spk" type="button" data-say="e" aria-label="念句子">${ICON}</button>`:'';
+  const rl=Array.isArray(w.exWords)&&w.exWords.length?`<div class="rd">${w.exWords.map(x=>`<span><b>${esc(x.w)}</b><small>${esc(x.r)}</small>${x.z?`<i>${esc(x.z)}</i>`:''}</span>`).join('')}</div>`:'';
+  const meta=`<div class="meta"><span>${esc(fmtDay(w.date))}</span><span class="seal">${mode==='jz'?'句':'中'}</span></div>`;
+  const metaB=`<div class="meta"><span>${esc(w.note||'')}</span><span class="seal">答</span></div>`;
+  const jp=`<div class="sent">${esc(w.ex)} ${spk}</div>`;
+  const zh=`<div class="sent">${esc(w.exZh)}</div>`;
+  const front=meta+(mode==='jz'?jp:zh);
+  const back=metaB+(mode==='jz'?`<div class="zh" style="font-size:clamp(20px,5vw,26px)">${esc(w.exZh)}</div><div class="ex">${esc(w.ex)} ${spk}${rl}</div>`:`${jp}<div class="ex">${rl}</div>`);
+  return `<div class="stage"><div class="card${flipped?' flip':''}" id="card" tabindex="0" role="button" aria-label="翻面">
+    <div class="face front"><span class="known">${esc(dueText(w))}</span>${front}</div>
+    <div class="face back">${back}</div></div></div><p class="hint">點卡片翻面</p>`;
+}
+function card(w){if(source==='mine')return cardMine(w);
   const src=/^https:\/\//.test(w.src||'')?`<div class="src">原文：<a href="${esc(w.src)}" target="_blank" rel="noopener">${esc(w.srcTitle||w.src)}</a></div>`:'';
   const spk=(k,label)=>canSpeak?`<button class="spk" type="button" data-say="${k}" aria-label="${label}">${ICON}</button>`:'';
   const jp=`<div class="word">${esc(w.jp)}</div><div class="yomi">${esc(w.reading)} ${accBadge(w)} ${spk('w','念單字')}</div>`;
@@ -193,7 +211,7 @@ function card(w){
 function render(){
   const nd=words.filter(isDue).length;
   $('#count').textContent=deck.length?`${i+1} / ${deck.length}　今天該複習 ${nd}`:`今天該複習 ${nd}`;
-  if(!deck.length){$('#area').innerHTML=`<div class="empty">${!words.length?'還沒有單字，每天早上會自動加入 10 個。':$('#filt').value==='due'?'今天的複習都完成了 🎉':'這個篩選沒有單字。'}</div>`;$('#ctl').hidden=true;return}
+  if(!deck.length){$('#area').innerHTML=`<div class="empty">${!words.length?(source==='mine'?'還沒有句子。把截圖傳給 Claude，就會加進來。':'還沒有單字，每天早上會自動加入 10 個。'):$('#filt').value==='due'?'今天的複習都完成了 🎉':'這個篩選沒有單字。'}</div>`;$('#ctl').hidden=true;return}
   $('#area').innerHTML=card(deck[i]);$('#ctl').hidden=false;
   $('#got').textContent=`記住了 +${nextIv(deck[i])}天`;
   const c=$('#card');
@@ -226,6 +244,7 @@ function mark(ok){
   flipped=false;render();
 }
 function save(){try{localStorage.setItem('tango-srs',JSON.stringify(srs))}catch(e){}}
+function setSource(s){source=s;words=all[s];try{localStorage.setItem('tango-source',s)}catch(e){}$('#sN').setAttribute('aria-pressed',s==='news');$('#sM').setAttribute('aria-pressed',s==='mine');$('#day').value='all';buildDays();rebuild()}
 function setMode(m){mode=m;$('#mJ').setAttribute('aria-pressed',m==='jz');$('#mZ').setAttribute('aria-pressed',m==='zj');flipped=false;render()}
 
 if(webTTS){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){}}
@@ -248,6 +267,7 @@ function isDark(){const t=document.documentElement.dataset.theme;return t?t==='d
 function themeLabel(){$('#theme').textContent=isDark()?'☀ 日間':'☾ 夜間';$('#theme').setAttribute('aria-label',isDark()?'切換到日間模式':'切換到夜間模式')}
 $('#theme').onclick=()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('tango-theme',t)}catch(e){}themeLabel()};
 sysDark.addEventListener?.('change',themeLabel);themeLabel();
+$('#sN').onclick=()=>setSource('news');$('#sM').onclick=()=>setSource('mine');
 $('#mJ').onclick=()=>setMode('jz');$('#mZ').onclick=()=>setMode('zj');
 $('#day').onchange=()=>rebuild();$('#filt').onchange=()=>rebuild();
 $('#shuf').onclick=()=>{for(let k=deck.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[deck[k],deck[j]]=[deck[j],deck[k]]}i=0;flipped=false;render()};
@@ -261,12 +281,13 @@ new ResizeObserver(()=>fitHeight()).observe(document.body);
 (async()=>{
   try{srs=JSON.parse(localStorage.getItem('tango-srs')||'null')}catch(e){srs=null}
   if(!srs){srs={};try{const k=JSON.parse(localStorage.getItem('tango-known')||'{}')||{};for(const id in k)if(k[id])srs[id]={lvl:1,due:today0()+DAY}}catch(e){}save()}
+  const load=async f=>{const r=await fetch('data/'+f+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();
+    return (Array.isArray(d)?d:[]).filter(w=>w&&w.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(a.id).localeCompare(String(b.id)))};
   try{
-    const r=await fetch('data/words.json?t='+Date.now(),{cache:'no-store'});
-    if(!r.ok)throw 0;
-    const d=await r.json();
-    words=(Array.isArray(d)?d:[]).filter(w=>w&&w.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(a.id).localeCompare(String(b.id)));
-    buildDays();rebuild();
+    all.news=await load('words.json');
+    try{all.mine=await load('mine.json')}catch(e){all.mine=[]}
+    let s='news';try{if(localStorage.getItem('tango-source')==='mine')s='mine'}catch(e){}
+    setSource(s);
   }catch(e){$('#area').innerHTML='<div class="empty">讀取失敗，請重新整理。</div>';$('#count').textContent=''}
 })();
 }
