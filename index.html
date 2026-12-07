@@ -167,15 +167,17 @@ function nextIv(w){const s=srs[w.id];return IV[Math.min(s?s.lvl:0,IV.length-1)]}
 function dueText(w){const s=srs[w.id];if(!s)return'新單字';if(s.due<=Date.now())return s.lvl?`第 ${s.lvl} 輪・該複習了`:'再複習中';const n=Math.round((s.due-today0())/DAY);return `第 ${s.lvl} 輪・${n} 天後複習`}
 function fmtDay(d){return d?d.slice(0,4)+'/'+d.slice(4,6)+'/'+d.slice(6,8):''}
 function buildDays(){
-  const days=[...new Set(words.map(w=>w.date))].sort().reverse();
+  const days=[...new Set(words.filter(w=>!w.set).map(w=>w.date))].sort().reverse();
+  const sets=[...new Set(words.filter(w=>w.set).map(w=>w.set))];
+  const keys=[...days,...sets.map(x=>'set:'+x)];
   const cur=$('#day').value;
-  $('#day').innerHTML='<option value="all">所有日期</option>'+days.map(d=>`<option value="${esc(d)}">${esc(fmtDay(d))}</option>`).join('');
-  $('#day').value=days.includes(cur)?cur:'all';
+  $('#day').innerHTML='<option value="all">所有日期</option>'+days.map(d=>`<option value="${esc(d)}">${esc(fmtDay(d))}</option>`).join('')+sets.map(x=>`<option value="${esc('set:'+x)}">📖 ${esc(x)}</option>`).join('');
+  $('#day').value=keys.includes(cur)?cur:'all';
 }
 function rebuild(keep){
   const d=$('#day').value,f=$('#filt').value;
   const curId=deck[i]?.id;
-  deck=words.filter(w=>(d==='all'||w.date===d)&&(f==='all'||(f==='due'?isDue(w):!isDue(w))));
+  deck=words.filter(w=>(d==='all'?!w.set:d.startsWith('set:')?w.set===d.slice(4):(!w.set&&w.date===d))&&(f==='all'||(f==='due'?isDue(w):!isDue(w))));
   i=keep?Math.max(0,deck.findIndex(w=>w.id===curId)):0;if(i<0)i=0;
   flipped=false;render();
 }
@@ -199,7 +201,7 @@ function card(w){if(source==='mine')return cardMine(w);
   const rl=Array.isArray(w.exWords)&&w.exWords.length?`<div class="rd">${w.exWords.map(x=>`<span><b>${esc(x.w)}</b><small>${esc(x.r)}</small>${x.z?`<i>${esc(x.z)}</i>`:''}</span>`).join('')}</div>`:'';
   const ex=`<div class="ex">${esc(w.ex)} ${spk('e','念例句')}</div>`;
   const zh=`<div class="zh">${esc(w.zh)}</div>`;
-  const meta=`<div class="meta"><span>${esc(fmtDay(w.date))}・${esc(w.level||'')}</span><span class="seal">${mode==='jz'?'日':'中'}</span></div>`;
+  const meta=`<div class="meta"><span>${esc(w.set||fmtDay(w.date))}・${esc(w.level||'')}</span><span class="seal">${mode==='jz'?'日':'中'}</span></div>`;
   const metaB=`<div class="meta"><span>${esc(w.pos||'')}</span><span class="seal">答</span></div>`;
   const front=mode==='jz'?meta+jp+ex:meta+zh;
   const exB=`<div class="ex">${esc(w.ex)} ${spk('e','念例句')}<div class="exzh">${esc(w.exZh)}</div>${rl}</div>`;
