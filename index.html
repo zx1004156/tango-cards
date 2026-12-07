@@ -194,7 +194,7 @@ function cardMine(w){
     <div class="face front"><span class="known">${esc(dueText(w))}</span>${front}</div>
     <div class="face back">${back}</div></div></div><p class="hint">點卡片翻面</p>`;
 }
-function card(w){if(source==='mine')return cardMine(w);
+function card(w){if(source==='mine'&&!w.jp)return cardMine(w);
   const src=/^https:\/\//.test(w.src||'')?`<div class="src">原文：<a href="${esc(w.src)}" target="_blank" rel="noopener">${esc(w.srcTitle||w.src)}</a></div>`:'';
   const spk=(k,label)=>canSpeak?`<button class="spk" type="button" data-say="${k}" aria-label="${label}">${ICON}</button>`:'';
   const jp=`<div class="word">${esc(w.jp)}</div><div class="yomi">${esc(w.reading)} ${accBadge(w)} ${spk('w','念單字')}</div>`;
